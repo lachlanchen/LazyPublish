@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 from instagram_account_attention import (
     InstagramAccountAttentionError,
+    POST_NAV_XPATH,
     require_instagram_account_ready,
 )
 
@@ -18,6 +19,18 @@ with patch.dict(sys.modules, {"utils": utils_stub}):
 
 
 class InstagramAccountAttentionTests(TestCase):
+    def test_visible_direct_post_link_identifies_signed_in_sidebar(self):
+        login = InstagramLogin.__new__(InstagramLogin)
+        login.driver = Mock()
+        link = Mock()
+        login.driver.find_elements.side_effect = lambda by, selector: (
+            [link] if selector == POST_NAV_XPATH else []
+        )
+        link.is_displayed.return_value = True
+        self.assertTrue(login.is_already_logged_in())
+        link.is_displayed.return_value = False
+        self.assertFalse(login.is_already_logged_in())
+
     def driver_with_notice(self, *, visible=True):
         driver = Mock(current_url="https://www.instagram.com/")
         notice = Mock(text="We suspect automated behavior\non your account")

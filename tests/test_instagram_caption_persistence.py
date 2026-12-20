@@ -25,11 +25,13 @@ class CaptionPersistenceTests(unittest.TestCase):
     def test_dom_text_with_empty_lexical_state_is_rejected(self):
         self.assertFalse(editor_has_caption({"text": "Caption", "lexical": True, "counter": 0}, "Caption"))
 
-    def test_lexical_counter_and_complete_text_must_match(self):
+    def test_lexical_requires_complete_text_and_checks_counter_when_present(self):
         good = {"text": "JP\nEN\nZH", "lexical": True, "counter": 8}
         self.assertTrue(editor_has_caption(good, "JP\nEN\nZH"))
         self.assertFalse(editor_has_caption({**good, "text": "JP"}, "JP\nEN\nZH"))
-        self.assertFalse(editor_has_caption({**good, "counter": None}, "JP\nEN\nZH"))
+        self.assertFalse(editor_has_caption({**good, "counter": 100}, "JP\nEN\nZH"))
+        self.assertTrue(editor_has_caption({**good, "counter": None}, "JP\nEN\nZH"))
+        self.assertFalse(editor_has_caption({**good, "counter": None, "text": "JP"}, "JP\nEN\nZH"))
 
     def test_counter_uses_browser_utf16_length(self):
         self.assertTrue(editor_has_caption({"text": "\U0001f600", "lexical": True, "counter": 2}, "\U0001f600"))
@@ -52,14 +54,16 @@ class CaptionPersistenceTests(unittest.TestCase):
 
     def test_native_input_replaces_then_blurs_and_verifies(self):
         driver, editor, finder = MagicMock(), MagicMock(), MagicMock()
+        editor.tag_name = "div"
         with patch.object(caption_input, "WebDriverWait") as wait, patch.object(
             caption_input, "verify_editor_caption"
         ) as verify:
             wait.return_value.until.return_value = editor
             caption_input.enter_verified_caption(driver, finder, "New caption")
             self.assertEqual([call.args for call in editor.send_keys.call_args_list], [
-                (caption_input.Keys.CONTROL, "a"), ("New caption",), (caption_input.Keys.TAB,),
+                (caption_input.Keys.CONTROL, "a"), (caption_input.Keys.BACKSPACE,), (caption_input.Keys.TAB,),
             ])
+            driver.execute_cdp_cmd.assert_called_once_with("Input.insertText", {"text": "New caption"})
             verify.assert_called_once_with(driver, finder, "New caption")
             self.assertNotIn("execCommand", driver.execute_script.call_args.args[0])
 

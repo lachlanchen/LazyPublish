@@ -4,6 +4,11 @@ from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 
 
+# The compact sidebar can show only an icon. Match the navigation link,
+# never a feed item's Post button or the comment editor.
+POST_NAV_XPATH = "//a[@href='#' and .//*[name()='svg' and @aria-label='Post']]"
+
+
 class InstagramAccountAttentionError(RuntimeError):
     """A native warning or account challenge requires a person, not a retry."""
 

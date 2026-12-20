@@ -18,7 +18,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import SessionNotCreatedException
 
-from instagram_account_attention import require_instagram_account_ready
+from instagram_account_attention import POST_NAV_XPATH, require_instagram_account_ready
 from utils import SendMail, dismiss_alert, bring_to_front
 
 
@@ -289,12 +289,13 @@ class InstagramLogin:
     def is_already_logged_in(self):
         driver = self.driver
         markers = [
-            (By.XPATH, "//svg[@aria-label='New post']"),
+            (By.XPATH, POST_NAV_XPATH),
+            (By.XPATH, "//*[name()='svg' and @aria-label='New post']"),
             (By.XPATH, "//span[normalize-space()='Create']"),
             (By.XPATH, "//a[contains(@href, '/accounts/edit')]"),
         ]
         for by, value in markers:
-            if driver.find_elements(by, value):
+            if any(el.is_displayed() for el in driver.find_elements(by, value)):
                 return True
         return self.save_info_prompt_present()
 
@@ -417,7 +418,7 @@ class InstagramLogin:
             self.dismiss_save_info_prompt()
             return
 
-        if self.try_password_login():
+        if self.is_login_form_visible() and self.try_password_login():
             print("Submitted username/password. Waiting for login to complete.")
             time.sleep(5)
             require_instagram_account_ready(driver)

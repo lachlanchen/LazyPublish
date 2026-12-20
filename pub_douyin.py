@@ -67,12 +67,23 @@ class DouyinPublisher:
 
     def _management_receipt(self, title, description, submitted_at):
         cards = self.driver.execute_script("""
-          return Array.from(document.querySelectorAll('[class*="video-card-info-"]')).map(info => ({
+          const legacy = Array.from(document.querySelectorAll('[class*="video-card-info-"]')).map(info => ({
             caption: info.querySelector('[class*="info-title-text-"]')?.innerText || '',
             time: info.querySelector('[class*="info-time-"]')?.innerText || '',
             status: info.querySelector('[class*="info-status-"]')?.innerText || '',
             duration: info.parentElement.querySelector('[class*="badge-"]')?.innerText || ''
           }));
+          const current = Array.from(document.querySelectorAll('[class*="creator-work-card__main-"]'), card => {
+            const publication = card.querySelector('[class*="creator-work-card__publish-"]');
+            return {
+              caption: card.querySelector('[class*="creator-work-card__title-"]')?.innerText || '',
+              time: publication?.querySelector('span')?.innerText || '',
+              // An absent badge is not evidence of public visibility.
+              status: publication?.querySelector('button')?.innerText || '',
+              duration: card.querySelector('[class*="creator-work-card__summary-"]')?.innerText || ''
+            };
+          });
+          return [...legacy, ...current];
         """)
         return management_receipt(cards, title, description, submitted_at)
 

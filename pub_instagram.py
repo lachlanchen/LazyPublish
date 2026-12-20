@@ -13,7 +13,9 @@ from selenium.common.exceptions import TimeoutException, ElementClickIntercepted
 
 from utils import dismiss_alert, bring_to_front, close_extra_tabs
 from login_instagram import InstagramLogin
-from instagram_account_attention import InstagramAccountAttentionError, require_instagram_account_ready
+from instagram_account_attention import (
+    InstagramAccountAttentionError, POST_NAV_XPATH, require_instagram_account_ready,
+)
 from instagram_caption import build_instagram_caption
 from instagram_caption_input import (
     InstagramCaptionError, enter_verified_caption, rendered_caption_matches,
@@ -586,8 +588,9 @@ class InstagramPublisher:
 
             create_button = self._find_first(
                 [
+                    POST_NAV_XPATH,
                     "//span[normalize-space()='Create']/ancestor::*[self::a or self::button or self::div[@role='button']]",
-                    "//svg[@aria-label='New post']/ancestor::*[self::a or self::button or self::div[@role='button']]",
+                    "//*[name()='svg' and @aria-label='New post']/ancestor::*[self::a or self::button or self::div[@role='button']]",
                 ],
                 timeout=20,
             )

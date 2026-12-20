@@ -23,6 +23,17 @@ with patch.dict(sys.modules, {"utils": utils, "login_douyin": login}):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_current_card_with_no_status_cannot_prove_publication(self):
+        card = {"caption": "Title Description", "time": "2026年12月20日 15:59",
+                "status": "", "duration": "00:08"}
+        publisher = module.DouyinPublisher.__new__(module.DouyinPublisher)
+        publisher.driver = Mock()
+        publisher.driver.execute_script.return_value = [card]
+        receipt = publisher._management_receipt(
+            "Title", "Description", datetime(2026, 12, 20, 15, 59, 34))
+        self.assertEqual(receipt["publication_state"], "unknown")
+        self.assertFalse(receipt["retry_safe"])
+
     def test_receipt_distinguishes_submission_and_publication(self):
         row = {"caption": "A title The description", "time": "2026年10月16日 00:08", "duration": "00:50"}
         for status, state in (("审核中", "review_pending"), ("已发布", "published"),

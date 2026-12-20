@@ -60,6 +60,40 @@ class ManagementFrameTests(unittest.TestCase):
         self.assertFalse(self.page.evaluate('(s) => Function(s)("button", "发表", true, true)', self.click_script))
         self.assertFalse(self.page.evaluate('!!window.clicked'))
 
+    def test_instagram_compact_post_link_excludes_comments_and_reposts(self):
+        source = Path(__file__).resolve().parents[1] / "instagram_account_attention.py"
+        xpath = next(ast.literal_eval(n.value) for n in ast.parse(source.read_text()).body
+                     if isinstance(n, ast.Assign) and n.targets[0].id == "POST_NAV_XPATH")
+        self.page.set_content("""
+            <button>Post</button><a href="#"><svg aria-label="Repost"></svg></a>
+            <a href="/p/example/"><svg aria-label="Post"></svg></a>
+            <a id="create" href="#" role="link"><span><svg aria-label="Post"></svg></span></a>
+        """)
+        links = self.page.locator("xpath=" + xpath)
+        self.assertEqual(links.count(), 1)
+        self.assertEqual(links.get_attribute("id"), "create")
+
+    def test_douyin_old_and_current_cards_keep_their_own_badges(self):
+        source = Path(__file__).resolve().parents[1] / "pub_douyin.py"
+        method = next(n for n in ast.walk(ast.parse(source.read_text()))
+                      if isinstance(n, ast.FunctionDef) and n.name == "_management_receipt")
+        script = next(ast.literal_eval(n.args[0]) for n in ast.walk(method)
+                      if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "execute_script")
+        self.page.set_content("""
+            <div><span class="badge-a">00:09</span><div class="video-card-info-a">
+              <span class="info-title-text-a">First</span><span class="info-time-a">11:20</span>
+              <span class="info-status-a">已发布</span></div></div>
+            <div class="creator-work-card__main-x">
+              <div class="creator-work-card__summary-x">00:08</div>
+              <button class="creator-work-card__title-y">Second</button><button>分享</button>
+              <div class="creator-work-card__publish-z"><span>11:21</span><button>审核中</button></div>
+            </div>
+        """)
+        self.assertEqual(self.page.evaluate("(s) => Function(s)()", script), [
+            dict(caption="First", time="11:20", status="已发布", duration="00:09"),
+            dict(caption="Second", time="11:21", status="审核中", duration="00:08"),
+        ])
+
 
 if __name__ == '__main__':
     unittest.main()
